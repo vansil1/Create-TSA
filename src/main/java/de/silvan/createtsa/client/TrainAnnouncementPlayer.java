@@ -21,7 +21,7 @@ public final class TrainAnnouncementPlayer {
     private static boolean registered;
     private static final String BASE = "announcements/";
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath("create_tsa", BASE + path); }
-    private static boolean exists(String path) {
+    static boolean exists(String path) {
         var mc = Minecraft.getInstance();
         return mc.getSoundManager().getSoundEvent(id(path)) != null && mc.getResourceManager().getResource(
             ResourceLocation.fromNamespaceAndPath("create_tsa", "sounds/" + BASE + path + ".ogg")).isPresent();
@@ -37,12 +37,12 @@ public final class TrainAnnouncementPlayer {
             if (!exists("signal_delay")) { CreateTSA.LOGGER.warn("Missing TSA audio: signal_delay"); return; }
             clips.add("signal_delay");
         } else if (p.complete()) {
-            String full = "complete/" + p.station() + "/" + phase;
-            if (!exists(full)) { CreateTSA.LOGGER.warn("Missing TSA audio: {}", full); return; }
+            String full = StationAudioResolver.resolve(p.station(), true, phase, TrainAnnouncementPlayer::exists);
+            if (full == null) { CreateTSA.LOGGER.warn("Missing TSA complete audio for station {} ({})", p.station(), phase); return; }
             clips.add(full);
         } else {
-            String station = "stations/" + p.station();
-            if (!exists(phase) || !exists(station)) { CreateTSA.LOGGER.warn("Missing TSA audio: {} or {}", phase, station); return; }
+            String station = StationAudioResolver.resolve(p.station(), false, phase, TrainAnnouncementPlayer::exists);
+            if (!exists(phase) || station == null) { CreateTSA.LOGGER.warn("Missing TSA audio: {} or stations/{} (including prefixes)", phase, p.station()); return; }
             clips.add(phase); clips.add(station);
         }
         if (p.arrival() && List.of("left", "right", "both").contains(p.side()) && exists("exit_" + p.side())) clips.add("exit_" + p.side());
