@@ -6,6 +6,7 @@ modId="create_tsa"
 version="0.1.0"
 displayName="Create: Train Signals and Announcements"
 authors="Silvan"
+logoFile="logo.png"
 description="Railway departure signals and announcements for Create."
 [[dependencies.create_tsa]]
 modId="neoforge"
