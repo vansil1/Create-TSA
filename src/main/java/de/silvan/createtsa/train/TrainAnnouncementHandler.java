@@ -1,6 +1,11 @@
 package de.silvan.createtsa.train;
 
 import com.simibubi.create.Create;
+import com.simibubi.create.content.trains.entity.Navigation;
+import com.simibubi.create.content.trains.signal.SignalBlock.SignalType;
+import com.simibubi.create.content.trains.signal.SignalEdgeGroup;
+import net.createmod.catnip.data.Pair;
+import java.lang.reflect.Field;
 import com.simibubi.create.content.trains.graph.EdgePointType;
 import com.simibubi.create.content.trains.signal.SignalBoundary;
 import com.simibubi.create.content.trains.entity.Train;
@@ -61,8 +66,63 @@ public final class TrainAnnouncementHandler {
             }
         }
     }
-    // A conservative check: only a physical train in the directly protected
-    // block qualifies. Reservations, forced red and remote chain blocks do not.
+    // Normal signals retain the original behavior. Chain signals use the
+    // exact route-specific groups collected by Create's navigation scout.
+    private static final Field CHAIN_GROUPS = findChainGroups();
+    private static boolean chainAccessWarning;
+
+    private static Field findChainGroups() {
+        try {
+            Field field = Navigation.class.getDeclaredField("waitingForChainedGroups");
+            if (field.trySetAccessible()) return field;
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // Fail closed on incompatible Create versions.
+        }
+        return null;
+    }
+
+    private static boolean hasOtherTrain(SignalEdgeGroup group, Train train) {
+        return group != null && group.trains.stream()
+                .anyMatch(other -> other != train && !other.invalid);
+    }
+
+    private static boolean chainBlockedByTrain(Train train, SignalBoundary signal, boolean side) {
+        // Read only: do not modify Create's routing or signal reservations.
+        if (CHAIN_GROUPS == null) {
+            warnChainAccess();
+            return false;
+        }
+        try {
+            Object value = CHAIN_GROUPS.get(train.navigation);
+            if (!(value instanceof Map<?, ?> groups) || groups.isEmpty()) return false;
+            UUID firstGroup = signal.groups.get(side);
+            if (firstGroup == null || !groups.containsKey(firstGroup)) return false;
+            boolean occupied = false;
+            for (var entry : groups.entrySet()) {
+                if (!(entry.getKey() instanceof UUID id)
+                        || !(entry.getValue() instanceof Pair<?, ?> boundary)
+                        || !(boundary.getFirst() instanceof SignalBoundary point)
+                        || !(boundary.getSecond() instanceof Boolean direction)) return false;
+                if (point.isForcedRed(direction)) return false;
+                SignalEdgeGroup group = Create.RAILWAYS.signalEdgeGroups.get(id);
+                if (group == null) return false;
+                if (hasOtherTrain(group, train)) occupied = true;
+            }
+            return occupied;
+        } catch (IllegalAccessException | RuntimeException ex) {
+            warnChainAccess();
+            return false;
+        }
+    }
+
+    private static void warnChainAccess() {
+        if (!chainAccessWarning) {
+            chainAccessWarning = true;
+            org.slf4j.LoggerFactory.getLogger(TrainAnnouncementHandler.class)
+                    .warn("TSA: Cannot read Create chain signal groups; chain delay announcements disabled for this check.");
+        }
+    }
+
     private static boolean checkDelay(Train train, Trip trip) {
         var nav = train.navigation;
         var waiting = nav.waitingForSignal;
@@ -87,8 +147,12 @@ public final class TrainAnnouncementHandler {
         if (signal == null || signal.isForcedRed(waiting.getSecond())) {
             trip.delayTicks = 0; return false;
         }
-        var group = Create.RAILWAYS.signalEdgeGroups.get(signal.groups.get(waiting.getSecond()));
-        if (group == null || group.trains.stream().noneMatch(other -> other != train && !other.invalid)) {
+        boolean side = waiting.getSecond();
+        var group = Create.RAILWAYS.signalEdgeGroups.get(signal.groups.get(side));
+        boolean occupied = signal.types.get(side) == SignalType.CROSS_SIGNAL
+                ? chainBlockedByTrain(train, signal, side)
+                : hasOtherTrain(group, train);
+        if (!occupied) {
             trip.delayTicks = 0; return false;
         }
         if (trip.delayAnnounced) return false;
@@ -98,7 +162,7 @@ public final class TrainAnnouncementHandler {
     }
     public static String stationKey(String name) {
         return Normalizer.normalize(name.toLowerCase(Locale.ROOT).replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss"), Normalizer.Form.NFD)
-            .replaceAll("\\p{M}+", "").replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
+                .replaceAll("\\p{M}+", "").replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
     }
     private static void send(Train train, AnnouncementDestination instruction, String station, boolean arrival) {
         sendClip(train, station, instruction.complete(), arrival, instruction.side());
@@ -116,10 +180,10 @@ public final class TrainAnnouncementHandler {
             for (ServerPlayer player : entry.getKey().players()) {
                 var pos = player.position();
                 int[] ids = entry.getValue().stream().filter(e -> e.getBoundingBox().inflate(range + 8).contains(pos))
-                    .limit(128).mapToInt(e -> e.getId()).toArray();
+                        .limit(128).mapToInt(e -> e.getId()).toArray();
                 if (ids.length == 0) continue;
                 PacketDistributor.sendToPlayer(player, new TrainAnnouncementPacket(train.id, ids, key,
-                    complete, arrival, side, TSAConfig.GONG.get(), range, TSAConfig.INTERIOR_VOLUME.get().floatValue()));
+                        complete, arrival, side, TSAConfig.GONG.get(), range, TSAConfig.INTERIOR_VOLUME.get().floatValue()));
             }
         }
     }
