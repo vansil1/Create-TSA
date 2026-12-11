@@ -1,0 +1,13 @@
+{
+  "subtitles.create_tsa.departure": "Departure warning sounds",
+  "create_tsa.schedule.condition.signal_delay": "Wait with departure signal",
+  "create_tsa.schedule.condition.signal_delay.short": "%s (signal)",
+  "create_tsa.schedule.condition.signal_delay.status": "Departure in %s s (with signal)",
+  "create_tsa.schedule.instruction.destination_modular": "Destination: modular audio",
+  "create_tsa.schedule.instruction.destination_complete": "Destination: complete audio",
+  "create_tsa.side.none": "Off",
+  "create_tsa.side.left": "Left",
+  "create_tsa.side.right": "Right",
+  "create_tsa.side.both": "Both",
+  "create_tsa.side.title": "Exit side in direction of travel"
+}

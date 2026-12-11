@@ -1,0 +1,13 @@
+{
+  "subtitles.create_tsa.departure": "Abfahrtssignal ertönt",
+  "create_tsa.schedule.condition.signal_delay": "Wartezeit mit Abfahrtssignal",
+  "create_tsa.schedule.condition.signal_delay.short": "%s (Signal)",
+  "create_tsa.schedule.condition.signal_delay.status": "Abfahrt in %s s (mit Signal)",
+  "create_tsa.schedule.instruction.destination_modular": "Ziel: modulare Ansage",
+  "create_tsa.schedule.instruction.destination_complete": "Ziel: Komplettansage",
+  "create_tsa.side.none": "Aus",
+  "create_tsa.side.left": "Links",
+  "create_tsa.side.right": "Rechts",
+  "create_tsa.side.both": "Beide",
+  "create_tsa.side.title": "Ausstiegsseite in Fahrtrichtung"
+}

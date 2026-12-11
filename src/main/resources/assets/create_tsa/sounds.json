@@ -1,0 +1,180 @@
+{
+  "departure": {
+    "subtitle": "subtitles.create_tsa.departure",
+    "sounds": [
+      {
+        "name": "create_tsa:departure",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "announcements/arrival": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/arrival",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/complete/olching/arrival": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/complete/olching/arrival",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/complete/olching/next_stop": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/complete/olching/next_stop",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/exit_both": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/exit_both",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/exit_left": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/exit_left",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/exit_right": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/exit_right",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/gong": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/gong",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/next_stop": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/next_stop",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/stations/olching": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/stations/olching",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/stations/burgthann": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/stations/burgthann",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/stations/japansdorf": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/stations/japansdorf",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/signal_delay": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/signal_delay",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/stations/birchdorf": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/stations/birchdorf",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/stations/birchtain": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/stations/birchtain",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/stations/hauptbahnhof": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/stations/hauptbahnhof",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/stations/lindhafen": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/stations/lindhafen",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/stations/manao": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/stations/manao",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/stations/polarstern": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/stations/polarstern",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/stations/wiesengrund": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/stations/wiesengrund",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/stations/wilhelmstein": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/stations/wilhelmstein",
+        "stream": false
+      }
+    ]
+  },
+  "announcements/stations/yamanashi": {
+    "sounds": [
+      {
+        "name": "create_tsa:announcements/stations/yamanashi",
+        "stream": false
+      }
+    ]
+  }
+}
