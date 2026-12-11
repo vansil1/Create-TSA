@@ -352,6 +352,12 @@ To launch the development client:
 > Some features are experimental and may require
 > additional testing.
 
+## AI-Assisted Development
+
+This mod was developed primarily with the assistance of
+artificial intelligence, with human guidance, testing,
+and iterative refinement throughout the development process.
+
 Bugs, feedback, and feature suggestions are welcome.
 
 ## Contributing
