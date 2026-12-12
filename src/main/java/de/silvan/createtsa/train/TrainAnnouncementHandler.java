@@ -28,7 +28,9 @@ public final class TrainAnnouncementHandler {
         int moving;
         boolean next, arrival;
         Object delaySignal;
-        int delayTicks, movingSinceDelay;
+        int delayTicks, movingSinceDelay, delayGapTicks;
+        boolean delayChain;
+        Object delaySide;
         boolean delayAnnounced;
         Trip(Object i, Object d) { instruction = i; destination = d; }
     }
@@ -123,46 +125,76 @@ public final class TrainAnnouncementHandler {
         }
     }
 
+    // Create periodically replans at chain signals. Preserve confirmed waiting
+    // time across short gaps, but never announce without fresh occupancy evidence.
+    private static final int CHAIN_GRACE_TICKS = 10;
+
+    private static void resetDelayWait(Trip trip) {
+        trip.delayTicks = 0;
+        trip.delayGapTicks = 0;
+        trip.delayChain = false;
+    }
+
+    private static boolean tolerateChainGap(Trip trip) {
+        if (trip.delayChain && ++trip.delayGapTicks <= CHAIN_GRACE_TICKS) {
+            return false;
+        }
+        resetDelayWait(trip);
+        return false;
+    }
+
     private static boolean checkDelay(Train train, Trip trip) {
         var nav = train.navigation;
         var waiting = nav.waitingForSignal;
-        if (waiting == null || Math.abs(train.speed) > 0.001) {
-            trip.delayTicks = 0;
-            if (Math.abs(train.speed) > 0.001 && ++trip.movingSinceDelay >= 40) {
+        if (!TSAConfig.SIGNAL_DELAY.get() || train.graph == null) {
+            resetDelayWait(trip);
+            return false;
+        }
+        if (Math.abs(train.speed) > 0.001) {
+            resetDelayWait(trip);
+            if (++trip.movingSinceDelay >= 40) {
                 trip.delayAnnounced = false;
                 trip.delaySignal = null;
+                trip.delaySide = null;
             }
             return false;
         }
         trip.movingSinceDelay = 0;
-        if (!Objects.equals(trip.delaySignal, waiting.getFirst())) {
+        if (waiting == null) return tolerateChainGap(trip);
+        if (!Objects.equals(trip.delaySignal, waiting.getFirst())
+                || !Objects.equals(trip.delaySide, waiting.getSecond())) {
+            resetDelayWait(trip);
             trip.delaySignal = waiting.getFirst();
-            trip.delayTicks = 0;
+            trip.delaySide = waiting.getSecond();
             trip.delayAnnounced = false;
         }
-        if (!TSAConfig.SIGNAL_DELAY.get() || train.graph == null || nav.ticksWaitingForSignal <= 0) {
-            trip.delayTicks = 0; return false;
-        }
-        SignalBoundary signal = train.graph.getPoint(EdgePointType.SIGNAL, waiting.getFirst());
-        if (signal == null || signal.isForcedRed(waiting.getSecond())) {
-            trip.delayTicks = 0; return false;
-        }
         boolean side = waiting.getSecond();
+        SignalBoundary signal = train.graph.getPoint(EdgePointType.SIGNAL, waiting.getFirst());
+        if (signal == null || signal.isForcedRed(side)) {
+            resetDelayWait(trip);
+            return false;
+        }
+        boolean chain = signal.types.get(side) == SignalType.CROSS_SIGNAL;
         var group = Create.RAILWAYS.signalEdgeGroups.get(signal.groups.get(side));
-        boolean occupied = signal.types.get(side) == SignalType.CROSS_SIGNAL
-                ? chainBlockedByTrain(train, signal, side)
+        boolean occupied = chain ? chainBlockedByTrain(train, signal, side)
                 : hasOtherTrain(group, train);
         if (!occupied) {
-            trip.delayTicks = 0; return false;
+            if (chain) return tolerateChainGap(trip);
+            resetDelayWait(trip);
+            return false;
         }
+        trip.delayChain = chain;
+        trip.delayGapTicks = 0;
         if (trip.delayAnnounced) return false;
-        if (++trip.delayTicks < TSAConfig.SIGNAL_DELAY_SECONDS.get() * 20) return false;
+        trip.delayTicks++;
+
+        if (trip.delayTicks < TSAConfig.SIGNAL_DELAY_SECONDS.get() * 20) return false;
         trip.delayAnnounced = true;
         return true;
     }
     public static String stationKey(String name) {
         return Normalizer.normalize(name.toLowerCase(Locale.ROOT).replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss"), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "").replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
+            .replaceAll("\\p{M}+", "").replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
     }
     private static void send(Train train, AnnouncementDestination instruction, String station, boolean arrival) {
         sendClip(train, station, instruction.complete(), arrival, instruction.side());
@@ -180,10 +212,10 @@ public final class TrainAnnouncementHandler {
             for (ServerPlayer player : entry.getKey().players()) {
                 var pos = player.position();
                 int[] ids = entry.getValue().stream().filter(e -> e.getBoundingBox().inflate(range + 8).contains(pos))
-                        .limit(128).mapToInt(e -> e.getId()).toArray();
+                    .limit(128).mapToInt(e -> e.getId()).toArray();
                 if (ids.length == 0) continue;
                 PacketDistributor.sendToPlayer(player, new TrainAnnouncementPacket(train.id, ids, key,
-                        complete, arrival, side, TSAConfig.GONG.get(), range, TSAConfig.INTERIOR_VOLUME.get().floatValue()));
+                    complete, arrival, side, TSAConfig.GONG.get(), range, TSAConfig.INTERIOR_VOLUME.get().floatValue()));
             }
         }
     }
